@@ -4,107 +4,310 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Beam Analysis Plot</title>
+    <title>Beam Analysis Calculator</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            min-height: 100vh;
+            padding: 24px 16px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: .3px;
+            margin-bottom: 20px;
+            color: #0f172a;
+        }
+
+        /* ── Input panel ─────────────────────────────────────── */
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 1px 6px rgba(0, 0, 0, .09);
+            padding: 20px 24px;
+            max-width: 520px;
+            margin: 0 auto 28px;
+        }
+
+        .section-title {
+            font-size: .72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            color: #64748b;
+            margin-bottom: 12px;
+        }
+
+        .field-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .field-row label {
+            flex: 0 0 175px;
+            font-size: .875rem;
+        }
+
+        .field-row input,
+        .field-row select {
+            flex: 1;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: .875rem;
+            outline: none;
+            transition: border-color .15s;
+        }
+
+        .field-row input:focus,
+        .field-row select:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, .15);
+        }
+
+        .field-row .unit {
+            flex: 0 0 52px;
+            font-size: .8rem;
+            color: #64748b;
+            text-align: left;
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid #e2e8f0;
+            margin: 14px 0;
+        }
+
+        .btn-calculate {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: .95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .15s, transform .1s;
+            margin-top: 4px;
+        }
+
+        .btn-calculate:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-calculate:active {
+            transform: scale(.98);
+        }
+
+        /* ── Error banner ────────────────────────────────────── */
+        #error-banner {
+            display: none;
+            max-width: 520px;
+            margin: -16px auto 16px;
+            background: #fef2f2;
+            border: 1px solid #fca5a5;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: .85rem;
+            color: #b91c1c;
+        }
+
+        /* ── Charts ──────────────────────────────────────────── */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .chart-card {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 1px 6px rgba(0, 0, 0, .09);
+            padding: 16px 18px;
+        }
+
+        .chart-card canvas {
+            max-height: 280px;
+        }
+
+        /* hide secondary span row when simply-supported */
+        #row-l2 {
+            transition: opacity .2s;
+        }
+
+        #row-l2.hidden {
+            opacity: .35;
+            pointer-events: none;
+        }
+    </style>
 </head>
 
 <body>
-    <form>
-        <table>
-            <tr>
-                <td>Condition</td>
-                <td>
-                    <select name="condition" id="condition">
-                        <option value="simply-supported">Simply Supported</option>
-                        <option value="two-span-unequal">Two Span Unequal</option>
-                    </select>
-                </td>
-            </tr>
-            <tr>
-                <td>Load Force (w)</td>
-                <td><input type="text" id="w"> kN/m</td>
-            </tr>
-            <tr>
-                <td>Primary Span (L1)</td>
-                <td><input type="text" id="primarySpan" value="4"> m</td>
-            </tr>
-            <tr>
-                <td>Secondary Span (L2)</td>
-                <td><input type="text" id="secondarySpan" value=""> m</td>
-            </tr>
-            <tr>
-                <td colspan="2">
-                    <hr>
-                </td>
-            </tr>
-            <tr>
-                <td>j2</td>
-                <td><input type="text" id="j2" value="2"></td>
-            </tr>
-            <tr>
-                <td>Bending Stiffnes (EI)</td>
-                <td><input type="text" id="EI" value="3150000000000"> Nmm<sup>2</sup></td>
-            </tr>
 
-            <tr>
-                <td colspan="2">
-                    <hr>
-                </td>
-            </tr>
+    <h1>Beam Analysis Calculator</h1>
 
-            <tr>
-                <td colspan="2" style="text-align: center;">
-                    <button type="button" id="calculate">Calculate</button>
-                </td>
-            </tr>
-        </table>
-    </form>
-    <canvas id="deflection_plot"></canvas>
-    <canvas id="shear_force_plot"></canvas>
-    <canvas id="bending_moment_plot"></canvas>
+    <div class="card">
+        <div class="section-title">Beam Configuration</div>
 
+        <div class="field-row">
+            <label for="condition">Condition</label>
+            <select id="condition">
+                <option value="simply-supported">Simply Supported</option>
+                <option value="two-span-unequal">Two Span Unequal</option>
+            </select>
+            <span class="unit"></span>
+        </div>
+
+        <div class="field-row">
+            <label for="w">Load Force (w)</label>
+            <input type="number" id="w" placeholder="e.g. 20" step="any" min="0">
+            <span class="unit">kN/m</span>
+        </div>
+
+        <div class="field-row">
+            <label for="primarySpan">Primary Span (L1)</label>
+            <input type="number" id="primarySpan" value="4" step="any" min="0">
+            <span class="unit">m</span>
+        </div>
+
+        <div class="field-row" id="row-l2">
+            <label for="secondarySpan">Secondary Span (L2)</label>
+            <input type="number" id="secondarySpan" placeholder="e.g. 5" step="any" min="0">
+            <span class="unit">m</span>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section-title">Material Properties</div>
+
+        <div class="field-row">
+            <label for="j2">j<sub>2</sub> (deflection factor)</label>
+            <input type="number" id="j2" value="2" step="any" min="1">
+            <span class="unit"></span>
+        </div>
+
+        <div class="field-row">
+            <label for="EI">Bending Stiffness (EI)</label>
+            <input type="number" id="EI" value="3150000000000" step="any" min="0">
+            <span class="unit">N·mm²</span>
+        </div>
+
+        <hr class="divider">
+
+        <button type="button" class="btn-calculate" id="calculate">Calculate &amp; Plot</button>
+    </div>
+
+    <div id="error-banner"></div>
+
+    <div class="charts-grid">
+        <div class="chart-card"><canvas id="bending_moment_plot"></canvas></div>
+        <div class="chart-card"><canvas id="shear_force_plot"></canvas></div>
+        <div class="chart-card"><canvas id="deflection_plot"></canvas></div>
+    </div>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+
+    <!-- Beam analysis engine -->
     <script src="js/beam-analysis.js"></script>
     <script src="js/analysis-plotter.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <script>
-        /**
-         * Get float value of specified field
-         */
+        /* ── Helpers ───────────────────────────────────────────────── */
         function floatVal(id) {
-            return parseFloat(
-                document.getElementById(id).value
-            );
+            return parseFloat(document.getElementById(id).value);
         }
-
         function stringVal(id) {
             return document.getElementById(id).value;
         }
+        function showError(msg) {
+            var el = document.getElementById('error-banner');
+            el.textContent = msg;
+            el.style.display = msg ? 'block' : 'none';
+        }
 
-        document.getElementById('calculate').addEventListener('click', function (e) {
-            var beam = new Beam();
-
-            beam.primarySpan = floatVal('primarySpan');
-            beam.secondarySpan = floatVal('secondarySpan');
-            beam.material = new Material('No Name', {
-                EI: floatVal('EI')
-            });
-
-            var plotter = {
-                deflection: new AnalysisPlotter('deflection_plot'),
-                shearForce: new AnalysisPlotter('shear_force_plot'),
-                bendingMoment: new AnalysisPlotter('bending_moment_plot')
+        /* ── Toggle L2 visibility ──────────────────────────────────── */
+        document.getElementById('condition').addEventListener('change', function () {
+            var row = document.getElementById('row-l2');
+            if (this.value === 'two-span-unequal') {
+                row.classList.remove('hidden');
+            } else {
+                row.classList.add('hidden');
             }
+        });
+        // trigger on load to set initial state
+        document.getElementById('condition').dispatchEvent(new Event('change'));
 
-            var beamAnalysis = new BeamAnalysis();
-            var deflectionData = beamAnalysis.getDeflection(beam, floatVal('w'), stringVal('condition'));
-            var bendingMomentData = beamAnalysis.getBendingMoment(beam, floatVal('w'), stringVal('condition'));
-            var shearForceData = beamAnalysis.getShearForce(beam, floatVal('w'), stringVal('condition'));
+        /* ── Plotters (persistent — each holds its own Chart instance) */
+        var plotter = {
+            deflection: new AnalysisPlotter('deflection_plot'),
+            shearForce: new AnalysisPlotter('shear_force_plot'),
+            bendingMoment: new AnalysisPlotter('bending_moment_plot')
+        };
 
-            plotter.deflection.plot(deflectionData);
-            plotter.shearForce.plot(shearForceData);
-            plotter.bendingMoment.plot(bendingMomentData);
+        /* ── Calculate handler ─────────────────────────────────────── */
+        document.getElementById('calculate').addEventListener('click', function () {
+            showError('');
+
+            var condition = stringVal('condition');
+            var w = floatVal('w');
+            var L1 = floatVal('primarySpan');
+            var L2 = floatVal('secondarySpan');
+            var j2 = floatVal('j2');
+            var EI = floatVal('EI');
+
+            /* Basic validation */
+            if (isNaN(w) || w <= 0) { showError('Please enter a valid Load Force (w > 0).'); return; }
+            if (isNaN(L1) || L1 <= 0) { showError('Please enter a valid Primary Span L1 > 0.'); return; }
+            if (condition === 'two-span-unequal' && (isNaN(L2) || L2 <= 0)) {
+                showError('Please enter a valid Secondary Span L2 > 0 for Two Span Unequal.'); return;
+            }
+            if (isNaN(EI) || EI <= 0) { showError('Please enter a valid Bending Stiffness EI > 0.'); return; }
+            if (isNaN(j2) || j2 <= 0) { showError('Please enter a valid j2 > 0.'); return; }
+
+            /* Build beam object */
+            var beam = new Beam();
+            beam.primarySpan = L1;
+            beam.secondarySpan = (condition === 'two-span-unequal') ? L2 : 0;
+            beam.material = new Material('User Input', { EI: EI, j2: j2 });
+
+            try {
+                var beamAnalysis = new BeamAnalysis();
+                var deflectionData = beamAnalysis.getDeflection(beam, w, condition);
+                var bendingMomentData = beamAnalysis.getBendingMoment(beam, w, condition);
+                var shearForceData = beamAnalysis.getShearForce(beam, w, condition);
+
+                plotter.bendingMoment.plot(bendingMomentData);
+                plotter.shearForce.plot(shearForceData);
+                plotter.deflection.plot(deflectionData);
+
+                /* Scroll charts into view */
+                document.querySelector('.charts-grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } catch (err) {
+                showError('Calculation error: ' + err.message);
+                console.error(err);
+            }
         });
     </script>
+
 </body>
 
 </html>

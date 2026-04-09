@@ -105,73 +105,99 @@ BeamAnalysis.analyzer = {};
  * @param {Number}  load    The applied load
  */
 BeamAnalysis.analyzer.simplySupported = class {
-    constructor(beam, load) {
-        this.beam = beam;
-        this.load = load;
-    }
+    constructor() { }
+
     getDeflectionEquation(beam, load) {
-        const w = load;           // kN/m
-        const L = beam.primarySpan * 1000;  // convert m → mm
-        const EI = beam.material.properties.EI;  // Nmm²
+        var w = load;                                    // kN/m
+        var L = beam.primarySpan;                        // m
+        var EI = beam.material.properties.EI / 1e9;      // kN·m²
+        var j2 = beam.material.properties.j2 || 2;
 
         return function (x) {
-            const x_mm = x * 1000;
-            const y = (w / 1000) * x_mm * (L * L * L - 2 * L * x_mm * x_mm + x_mm * x_mm * x_mm) / (24 * EI);
-            return { x: x, y: -y };  // negatif = ke bawah
-        };
-    }
-    getBendingMomentEquation(beam, load) {
-        const w = load;
-        const L = beam.primarySpan;
-        return function (x) {
-            const y = (w * x / 2) * (L - x);  // kNm
+            var y = -(w * x * (Math.pow(L, 3) - 2 * L * x * x + Math.pow(x, 3))) / (24 * EI) * j2 * 1000;
             return { x: x, y: y };
         };
     }
-    getShearForceEquation(beam, load) {
-        const w = load;
-        const L = beam.primarySpan;
+
+    getBendingMomentEquation(beam, load) {
+        var w = load;
+        var L = beam.primarySpan;
+
         return function (x) {
-            const y = w * L / 2 - w * x;  // kN
+            // sagging moment is positive structurally but plotted below axis → negate
+            var y = -((w * x / 2) * (L - x));
             return { x: x, y: y };
         };
     }
-};
 
-
-/**
- * Calculate deflection, bending stress and shear stress for a beam with two spans of equal condition
- *
- * @param {Beam}   beam   The beam object
- * @param {Number}  load    The applied load
- */
-BeamAnalysis.analyzer.twoSpanUnequal = class {
-    constructor(beam, load) {
-        this.beam = beam;
-        this.load = load;
-    }
-    getDeflectionEquation(beam, load) {
-        return function (x) {
-            return {
-                x: x,
-                y: null
-            };
-        };
-    }
-    getBendingMomentEquation(beam, load) {
-        return function (x) {
-            return {
-                x: x,
-                y: null
-            };
-        };
-    }
     getShearForceEquation(beam, load) {
+        var w = load;
+        var L = beam.primarySpan;
+
         return function (x) {
-            return {
-                x: x,
-                y: null
-            };
+            var y = w * L / 2 - w * x;
+            return { x: x, y: y };
+        };
+    }
+}; BeamAnalysis.analyzer.twoSpanUnequal = class {
+    constructor() { }
+
+    _reactions(beam, load) {
+        var w = load;
+        var L1 = beam.primarySpan;
+        var L2 = beam.secondarySpan;
+
+        var MB = -(w * (Math.pow(L1, 3) + Math.pow(L2, 3))) / (8 * (L1 + L2));
+        var RA = w * L1 / 2 + MB / L1;
+        var RC = w * L2 / 2 + MB / L2;
+        var RB = w * (L1 + L2) - RA - RC;
+
+        return { MB: MB, RA: RA, RB: RB, RC: RC };
+    }
+
+    getShearForceEquation(beam, load) {
+        var L1 = beam.primarySpan;
+        var r = this._reactions(beam, load);
+        var RA = r.RA, RB = r.RB;
+        var w = load;
+
+        return function (x) {
+            var mac = (x > L1) ? RB : 0;
+            var y = RA - w * x + mac;
+            return { x: x, y: y };
+        };
+    }
+
+    getBendingMomentEquation(beam, load) {
+        var L1 = beam.primarySpan;
+        var r = this._reactions(beam, load);
+        var RA = r.RA, RB = r.RB;
+        var w = load;
+
+        return function (x) {
+            var mac = (x > L1) ? RB * (x - L1) : 0;
+            var y = RA * x - w * x * x / 2 + mac;
+            return { x: x, y: y };
+        };
+    }
+
+    getDeflectionEquation(beam, load) {
+        var w = load;
+        var L1 = beam.primarySpan;
+        var L2 = beam.secondarySpan;
+        var L = L1 + L2;
+        var EI = beam.material.properties.EI / 1e9;   // kN·m²
+        var j2 = beam.material.properties.j2 || 2;
+        var r = this._reactions(beam, load);
+        var RA = r.RA, RB = r.RB;
+
+        // Integration constant from y(L)=0
+        var C = -(RA * Math.pow(L, 3) / 6 - w * Math.pow(L, 4) / 24 + RB * Math.pow(L2, 3) / 6) / L;
+
+        return function (x) {
+            var mac = (x > L1) ? Math.pow(x - L1, 3) : 0;
+            var y = (RA * Math.pow(x, 3) / 6 - w * Math.pow(x, 4) / 24 + RB * mac / 6 + C * x) / EI * j2 * 1000;
+            return { x: x, y: y };
         };
     }
 };
