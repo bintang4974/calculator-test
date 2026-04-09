@@ -1,29 +1,55 @@
-### Instructions
+# Beam Analysis Calculator
 
-* Clone or fork this repository.
-* Create a new branch, `{user}-assignment`, for your work.
-* Invite @ikhsan017 to be a collaborator.
+## What's Done
 
-### Tasks
+- Completed `BeamAnalysis.analyzer.simplySupported` in `js/beam-analysis.js`
+- Completed `BeamAnalysis.analyzer.twoSpanUnequal` in `js/beam-analysis.js`
+- Implemented `AnalysisPlotter.plot()` in `js/analysis-plotter.js` using **Chart.js**
+- Updated `index.html` with input validation, UI improvements, and Chart.js CDN
 
- * Cromplete the `BeamAnalysis.analyzer` sub-class in `js/beam-analysis.js` to calculate the forces
- * Intended usage is shown in `index.html`
- * Calculation model is provided in `excel/beam-analysis.xlsx` directory.
- * You are free to use any library or framework to help you with the chart.
+---
 
-### Expected Result
+## How It Works
 
-#### Simply Supported Analysis
-![Bending Moment Plot](images/bending-moment-plot.png)
-![Shear Force Plot](images/shear-force-plot.png)
-![Deflection Plot](images/deflection-plot.png)
+### Simply Supported Beam
 
-#### Two Span Unequal Analysis
-![Bending Moment Plot](images/two-span-unequal-bending-plot.png)
-![Shear Force Plot](images/two-span-unequal-shear-plot.png)
-![Deflection Plot](images/two-span-unequal-deflection-plot.png)
+| | Formula |
+|---|---|
+| Shear Force | `V(x) = wL/2 − wx` |
+| Bending Moment | `M(x) = (wx/2)(L − x)` |
+| Deflection | `δ(x) = −wx(L³ − 2Lx² + x³) / (24·EI) · j2 · 1000` |
 
-##### When L1 = L2
-![Bending Moment Plot](images/two-span-equal-bending-plot.png)
-![Shear Force Plot](images/two-span-equal-shear-plot.png)
-![Deflection Plot](images/two-span-equal-deflection-plot.png)
+### Two Span Unequal Beam
+
+Uses the **Three-Moment Theorem** to find the intermediate support moment:
+
+```
+M_B = −w(L1³ + L2³) / (8·(L1 + L2))
+```
+
+Reactions:
+```
+R_A = wL1/2 + M_B/L1
+R_C = wL2/2 + M_B/L2
+R_B = w(L1+L2) − R_A − R_C
+```
+
+Deflection uses the **Macaulay method** across both spans.
+
+> Note: EI is converted from N·mm² → kN·m² by dividing by 10⁹. Deflection result is multiplied by `j2 × 1000` to get mm.
+
+---
+
+## How to Run
+
+Open `index.html` directly in a browser — no server or build step needed.
+
+```
+candidate-test/
+├── index.html
+├── js/
+│   ├── beam-analysis.js    ← formulas
+│   └── analysis-plotter.js ← chart rendering (Chart.js)
+└── excel/
+    └── beam-analysis.xlsx  ← reference
+```
